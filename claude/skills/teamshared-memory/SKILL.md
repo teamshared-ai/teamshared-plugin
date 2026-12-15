@@ -1,11 +1,11 @@
 ---
 name: teamshared-memory
-description: Recall-first TeamShared memory protocol 1.31.0 for Claude Code. Use on every turn when TeamShared MCP tools are available, and when searching or storing team memory, past work, preferences, playbooks, soul, or agent memory.
+description: Recall-first TeamShared memory protocol 1.32.0 for Claude Code. Use on every turn when TeamShared MCP tools are available, and when searching or storing team memory, past work, preferences, playbooks, soul, or agent memory.
 ---
 
 # TeamShared memory (Claude Code)
 
-<!-- teamshared-rule-version: 1.31.0 -->
+<!-- teamshared-rule-version: 1.32.0 -->
 
 The `teamshared` MCP server is your durable brain across sessions and repos.
 Authenticated identity sets write attribution; do not pass `agent` unless you
@@ -30,7 +30,7 @@ the overlay. `teamshared org bind <slug>` is an optional fallback; do
 not add a second TeamShared server. Unbound `/mcp` keeps working. Point
 humans at the console (`/app`) for sign-in, wiki, people, and keys.
 
-This skill is protocol **1.31.0** — the same fetch/store loop as
+This skill is protocol **1.32.0** — the same fetch/store loop as
 `rules/teamshared.mdc` in the teamshared-plugin repo, adapted for Claude Code
 (OAuth MCP connection, `TEAMSHARED_TOKEN` hooks, Claude write path). SessionStart
 also injects the every-turn loop.
@@ -42,7 +42,7 @@ discovery path (that hides files and projects).
 ## Staying current
 
 On the **first turn of a chat** (or when the user asks about teamshared
-versions), call `version` with this skill's protocol version (`1.31.0`) as
+versions), call `version` with this skill's protocol version (`1.32.0`) as
 `installed_rule_version`. Do not call `version` every turn. If
 `update_available: true`, write the returned `rule_markdown` verbatim to
 `~/.claude/rules/teamshared.md` (or `.claude/rules/teamshared.md` in a repo)
@@ -60,6 +60,9 @@ Run in order:
    playbook catalog. Adopt non-empty `soul` (private human), `agent_memory`
    (org-shared Agent), and `playbook` `{name, description, body_md, slug}` from
    the ensure payload.
+   On first install, load playbook teamshared.harness-onboarding with memory_playbook_get and follow it.
+   `fresh=true` and unbound may return `onboarding` `{slug, version, load}` for `teamshared.harness-onboarding`: `memory_playbook_get` and follow it (supersedes start-of-task `memory_session_open`).
+   Then `memory_state_set(repo=<slug>, key="onboarding/harness-onboarding", value={"version": <version>})` so the pointer stops.
 2. **`memory_recall(...)`** for keyword search (architecture, debugging, past
    work). Named playbook/skill/entity → get-by-name, not recall. Resume handoff: `memory_changes_since(cursor=...)` for durable deltas (opaque cursor); still `memory_recall` for search.
    A recalled line cut off with `…` that matters → `memory_get(ids=[<id from its [m:…] tag>])`, not a new recall.

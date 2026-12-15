@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Pins MCP-native org-bind guidance to the shipped server contract.
 
-Authoritative contract: teamshared-ai/teamshared#542 (Fixes #541), protocol
-1.31.0. ``rules/teamshared.mdc`` must stay a verbatim copy of
-``src/teamshared/clients/teamshared.mdc``. Claude/Codex skills document the
-four tools, scope, and precedence. CLI bind is an optional fallback only.
+Authoritative org-bind contract: teamshared-ai/teamshared#542 (Fixes #541).
+Harness onboarding is protocol 1.32.0 in this plugin. The server client
+mdc remains 1.31.0 and already documents the ensure ``onboarding`` pointer;
+this copy adds the first-install line at 1.32.0. Claude/Codex skills
+document the four tools, scope, and precedence. CLI bind is an optional
+fallback only.
 """
 
 from __future__ import annotations
@@ -28,17 +30,19 @@ STATUS_FILES = (
 
 # Server client mdc (lean lockstep copy).
 MDC_REQUIRED = (
-    "1.31.0",
+    "1.32.0",
     "org_list",
     "org_bind(slug=...)",
     "bound_scope",
     "teamshared org bind",
     "is optional",
+    "teamshared.harness-onboarding",
+    "On first install, load playbook teamshared.harness-onboarding with memory_playbook_get and follow it.",
 )
 
 # Full shipped contract for harness skills.
 SKILL_REQUIRED = (
-    "1.31.0",
+    "1.32.0",
     "org_list",
     "org_context_get",
     "org_bind",
@@ -49,10 +53,12 @@ SKILL_REQUIRED = (
     "no_session",
     "teamshared org bind <slug>",
     "optional fallback",
+    "teamshared.harness-onboarding",
+    "On first install, load playbook teamshared.harness-onboarding with memory_playbook_get and follow it.",
 )
 
 STATUS_REQUIRED = (
-    "1.31.0",
+    "1.32.0",
     "org_list",
     "org_context_get",
     "org_bind",
@@ -106,6 +112,13 @@ class OrgBindGuidanceTests(unittest.TestCase):
             for needle in STATUS_REQUIRED:
                 self.assertIn(needle, flat, f"{path} missing {needle!r}")
             self.assertNotIn("when those tools exist", text)
+
+    def test_protocol_md_has_onboarding_line(self) -> None:
+        text = (ROOT / "clients" / "protocol.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "On first install, load playbook teamshared.harness-onboarding with memory_playbook_get and follow it.",
+            text,
+        )
 
     def test_agents_md_mcp_first_cli_fallback(self) -> None:
         flat = collapsed((ROOT / "AGENTS.md").read_text(encoding="utf-8"))

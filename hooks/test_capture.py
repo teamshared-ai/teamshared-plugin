@@ -1052,6 +1052,101 @@ class OrgBindingCaptureTests(unittest.TestCase):
             )
 
 
+_ONBOARDING_LOAD = 'memory_playbook_get(name="teamshared.harness-onboarding")'
+
+
+def _cursor_session_start(ensured: dict) -> dict:
+    def fake_call(name: str, arguments: dict, token: str, url: str = capture.MCP_URL):
+        return ensured
+
+    payload = {"session_id": "conv-onboard", "cwd": str(Path.cwd())}
+    with tempfile.TemporaryDirectory() as tmp:
+        cache = Path(tmp) / "sessions.json"
+        with patch.dict(os.environ, {capture.HOOK_CACHE_ENV: str(cache)}, clear=False):
+            with patch.object(capture, "mcp_call", side_effect=fake_call):
+                with patch.object(capture, "resolve_token", return_value="oauth-from-connect"):
+                    return capture.handle_session_start(payload)
+
+
+class OnboardingPointerTests(unittest.TestCase):
+    def test_pointer_present_renders_slug_version_and_load(self) -> None:
+        pointer = {
+            "slug": "teamshared.harness-onboarding",
+            "version": 2,
+            "load": _ONBOARDING_LOAD,
+            "body_md": "DO_NOT_DUMP " + ("x" * 8000),
+        }
+        rendered = capture.format_onboarding_pointer({"onboarding": pointer})
+        self.assertEqual(
+            rendered,
+            capture.PROTOCOL_CONTEXT
+            + "\n## Onboarding\n"
+            "teamshared.harness-onboarding v2: "
+            + _ONBOARDING_LOAD,
+        )
+        self.assertIn(capture.ONBOARDING_INSTRUCTION, rendered)
+        ctx = capture.bootstrap_additional_context(
+            {"session_id": "ts-onboard", "onboarding": pointer}
+        )
+        self.assertIn(rendered, ctx)
+        self.assertNotIn("DO_NOT_DUMP", ctx)
+        self.assertLessEqual(len(ctx), capture.MAX_BOOTSTRAP_CHARS)
+        extra = _cursor_session_start({"session_id": "ts-onboard", "onboarding": pointer})
+        self.assertIn("## Onboarding", extra["additional_context"])
+        self.assertIn("v2", extra["additional_context"])
+        self.assertIn(_ONBOARDING_LOAD, extra["additional_context"])
+        self.assertNotIn("DO_NOT_DUMP", extra["additional_context"])
+        self.assertLessEqual(len(extra["additional_context"]), capture.MAX_BOOTSTRAP_CHARS)
+
+    def test_pointer_absent_adds_nothing(self) -> None:
+        self.assertEqual(capture.format_onboarding_pointer({"session_id": "ts-1"}), "")
+        self.assertEqual(capture.format_onboarding_pointer({"onboarding": None}), "")
+        self.assertEqual(
+            capture.bootstrap_additional_context(
+                {"session_id": "ts-1", "soul": "", "playbook": {}}
+            ),
+            "",
+        )
+        extra = _cursor_session_start({"session_id": "ts-1"})
+        self.assertNotIn("additional_context", extra)
+        self.assertEqual(extra["env"][capture.SESSION_ENV], "ts-1")
+
+    def test_malformed_pointer_adds_nothing_and_does_not_raise(self) -> None:
+        samples = [
+            "teamshared.harness-onboarding",
+            ["teamshared.harness-onboarding"],
+            {},
+            {"slug": "teamshared.harness-onboarding", "version": "2", "load": _ONBOARDING_LOAD},
+            {"slug": "teamshared.harness-onboarding", "version": True, "load": _ONBOARDING_LOAD},
+            {"slug": "teamshared.harness-onboarding", "version": 2},
+            {"slug": "teamshared.harness-onboarding", "version": 2, "load": "   "},
+        ]
+        for sample in samples:
+            self.assertEqual(
+                capture.format_onboarding_pointer({"onboarding": sample}),
+                "",
+                sample,
+            )
+            ctx = capture.bootstrap_additional_context(
+                {"soul": "Keep this.", "onboarding": sample}
+            )
+            self.assertIn("Keep this.", ctx)
+            self.assertNotIn("## Onboarding", ctx)
+        extra = _cursor_session_start(
+            {
+                "session_id": "ts-bad",
+                "onboarding": {
+                    "slug": "teamshared.harness-onboarding",
+                    "version": "nope",
+                    "load": _ONBOARDING_LOAD,
+                    "body_md": "DO_NOT_DUMP",
+                },
+            }
+        )
+        self.assertNotIn("additional_context", extra)
+        self.assertNotIn("DO_NOT_DUMP", json.dumps(extra))
+
+
 class HooksManifestTests(unittest.TestCase):
     def test_registers_chat_capture_and_existing_hooks(self) -> None:
         hooks = json.loads((HERE / "hooks.json").read_text())

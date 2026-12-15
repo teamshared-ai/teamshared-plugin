@@ -12,7 +12,7 @@ Auth for hook subprocesses (they cannot see Codex's in-process OAuth):
    ``install/codex/`` TOML path with this plugin.
 
 Keyring-only OAuth (no file fallback) is a documented gap: SessionStart still
-injects protocol 1.31.0; capture writes fail-open. Codex has no StopFailure
+injects protocol 1.32.0; capture writes fail-open. Codex has no StopFailure
 or PostToolUseFailure events.
 
 Capture POSTs to the org URL from ``.teamshared/org`` (D1 resolver).
@@ -48,7 +48,11 @@ from org_binding import DEFAULT_MCP_URL, resolve_org_binding
 
 MCP_URL = DEFAULT_MCP_URL  # unbound fallback; live calls use resolve_mcp_url()
 PLUGIN_VERSION = "0.13.0"
-PROTOCOL_VERSION = "1.31.0"
+PROTOCOL_VERSION = "1.32.0"
+ONBOARDING_INSTRUCTION = (
+    "On first install, load playbook teamshared.harness-onboarding "
+    "with memory_playbook_get and follow it."
+)
 MAX_COMMAND_CHARS = 200
 MAX_ERROR_TAIL_CHARS = 800
 MAX_SUMMARY_CHARS = 900
@@ -86,6 +90,7 @@ _SECRET_RES = [
 ]
 _URL_USERINFO_RE = re.compile(r"(https?://)([^/@:\s]+):([^@/\s]+)@")
 _EXIT_CODE_RE = re.compile(r"(?i)exit code\s+(\d+)")
+_ONBOARDING_SLUG_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}")
 
 # Injected on SessionStart (official additionalContext). Keep under Codex's
 # ~2,500-token hook-output cap. Full protocol lives in skills/teamshared-memory.
@@ -112,6 +117,7 @@ user to install the TeamShared CLI.
 1. `memory_session_ensure(repo=..., topic=..., fresh=<first turn>, user=<request>)`
    Bound work → `work_id=`; named playbook → `playbook_slug=`. Omit both when
    unbound. Adopt non-empty `soul`, `agent_memory`, and `playbook` from ensure.
+   {ONBOARDING_INSTRUCTION}
 2. `memory_recall(...)` for keywords. Resume handoff: `memory_changes_since(cursor=...)`.
    Named playbook/skill/entity → `memory_playbook_get` / `memory_skill_get` / `memory_entity_view`.
 3. Do the work.
@@ -753,6 +759,39 @@ def _auto_recall_hit_id(hit: dict[str, Any]) -> str:
     return ""
 
 
+def format_onboarding_pointer(ensured: dict[str, Any] | None) -> str:
+    """Render ensure ``onboarding`` ``{slug, version, load}``.
+
+    Empty when the field is missing or not that shape. Never raises, and
+    never copies any other key (playbook body, catalog, transcript).
+    """
+    try:
+        payload = _tool_payload(ensured)
+        pointer = payload.get("onboarding")
+        if not isinstance(pointer, dict):
+            return ""
+        slug = pointer.get("slug")
+        version = pointer.get("version")
+        load = pointer.get("load")
+        if (
+            not isinstance(slug, str)
+            or _ONBOARDING_SLUG_RE.fullmatch(slug) is None
+        ):
+            return ""
+        if isinstance(version, bool) or not isinstance(version, int):
+            return ""
+        if version < 0 or version > 10_000_000:
+            return ""
+        if not isinstance(load, str):
+            return ""
+        load = " ".join(load.split())
+        if not load or len(load) > 240:
+            return ""
+        return strip_secrets(f"## Onboarding\n{slug} v{version}: {load}")
+    except Exception:
+        return ""
+
+
 def format_auto_recall_hits(ensured: dict[str, Any] | None) -> str:
     """Compact bullet list from ensure ``auto_recall.records`` (#720) or ``hits``."""
     payload = _tool_payload(ensured)
@@ -994,11 +1033,16 @@ def handle_session_start(payload: dict[str, Any]) -> dict[str, Any]:
         ensured = None
     context = PROTOCOL_CONTEXT
     try:
+        onboarding = format_onboarding_pointer(ensured)
+    except Exception:
+        onboarding = ""
+    try:
         recalled = format_auto_recall_hits(ensured)
     except Exception:
         recalled = ""
-    if recalled:
-        context = f"{PROTOCOL_CONTEXT.rstrip()}\n\n{recalled}"
+    extras = [part for part in (onboarding, recalled) if part]
+    if extras:
+        context = f"{PROTOCOL_CONTEXT.rstrip()}\n\n" + "\n\n".join(extras)
     return {
         "hookSpecificOutput": {
             "hookEventName": "SessionStart",
