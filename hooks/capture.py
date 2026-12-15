@@ -6,8 +6,9 @@ context_commit + memory_session_close) using the existing Cursor Connect
 token when we can find it — not a tsk_ in mcp.json.
 
 sessionStart also injects a capped additional_context block from the
-ensure payload (soul / playbook header / optional profile / compact
-auto_recall bullets) when useful.
+ensure payload (soul / playbook header / onboarding pointer / optional
+profile / compact auto_recall bullets) when useful. An absent or
+malformed onboarding pointer adds nothing.
 
 postToolUseFailure (and failed postToolUse) may inject compact
 memory_recall hits as additional_context. That path is read-only —
@@ -46,7 +47,14 @@ from org_binding import DEFAULT_MCP_URL, resolve_org_binding
 
 MCP_URL = DEFAULT_MCP_URL  # unbound fallback; live calls use resolve_mcp_url()
 PLUGIN_VERSION = "0.13.0"
-PROTOCOL_VERSION = "1.31.0"
+PROTOCOL_VERSION = "1.32.0"
+# Cursor's always-on rule carries this every turn. SessionStart appends it
+# only together with a valid ensure onboarding pointer.
+PROTOCOL_CONTEXT = (
+    "On first install, load playbook teamshared.harness-onboarding "
+    "with memory_playbook_get and follow it."
+)
+ONBOARDING_INSTRUCTION = PROTOCOL_CONTEXT
 MAX_COMMAND_CHARS = 200
 MAX_ERROR_TAIL_CHARS = 800
 MAX_SUMMARY_CHARS = 900
@@ -108,6 +116,7 @@ _SECRET_RES = [
     ),
 ]
 _URL_USERINFO_RE = re.compile(r"(https?://)([^/@:\s]+):([^@/\s]+)@")
+_ONBOARDING_SLUG_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}")
 
 
 def clamp(text: str, limit: int) -> str:
@@ -897,6 +906,43 @@ def _auto_recall_hit_id(hit: dict[str, Any]) -> str:
     return ""
 
 
+def format_onboarding_pointer(ensured: dict[str, Any] | None) -> str:
+    """Render ensure ``onboarding`` ``{slug, version, load}``.
+
+    Empty when the field is missing or not that shape. Never raises, and
+    never copies any other key (playbook body, catalog, transcript).
+    Includes the standing first-install line, which Cursor otherwise gets
+    from the always-on rule rather than every SessionStart.
+    """
+    try:
+        payload = _tool_payload(ensured)
+        pointer = payload.get("onboarding")
+        if not isinstance(pointer, dict):
+            return ""
+        slug = pointer.get("slug")
+        version = pointer.get("version")
+        load = pointer.get("load")
+        if (
+            not isinstance(slug, str)
+            or _ONBOARDING_SLUG_RE.fullmatch(slug) is None
+        ):
+            return ""
+        if isinstance(version, bool) or not isinstance(version, int):
+            return ""
+        if version < 0 or version > 10_000_000:
+            return ""
+        if not isinstance(load, str):
+            return ""
+        load = " ".join(load.split())
+        if not load or len(load) > 240:
+            return ""
+        return strip_secrets(
+            f"{PROTOCOL_CONTEXT}\n## Onboarding\n{slug} v{version}: {load}"
+        )
+    except Exception:
+        return ""
+
+
 def format_auto_recall_hits(ensured: dict[str, Any] | None) -> str:
     """Compact bullet list from ensure ``auto_recall.records`` (#720) or ``hits``.
 
@@ -952,7 +998,7 @@ def format_auto_recall_hits(ensured: dict[str, Any] | None) -> str:
 
 
 def bootstrap_additional_context(ensured: dict[str, Any] | None) -> str:
-    """Compact soul / playbook / optional profile / auto_recall for Cursor.
+    """Compact soul / playbook / onboarding / optional profile / auto_recall.
 
     Uses only fields already on a successful memory_session_ensure payload.
     Compact auto_recall bullets only — never full memory bodies, skill
@@ -966,6 +1012,9 @@ def bootstrap_additional_context(ensured: dict[str, Any] | None) -> str:
     playbook = _playbook_header(payload.get("playbook"))
     if playbook:
         parts.append(playbook)
+    onboarding = format_onboarding_pointer(payload)
+    if onboarding:
+        parts.append(onboarding)
     profile = _profile_text(payload.get("profile") or payload.get("bootstrap"))
     if profile:
         parts.append(f"## Profile\n{clamp(profile, MAX_PROFILE_CHARS)}")

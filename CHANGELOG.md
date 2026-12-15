@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **SessionStart harness onboarding (protocol 1.32.0, #70):** Claude and
+  Codex `PROTOCOL_CONTEXT` tell the harness, on first install, to load
+  playbook `teamshared.harness-onboarding` with `memory_playbook_get` and
+  follow it. Claude, Codex, and Cursor SessionStart render ensure
+  `onboarding` `{slug, version, load}` when that object is present, and
+  add nothing when the pointer is missing or malformed. The same
+  first-install line is in both `teamshared-memory` skills,
+  `rules/teamshared.mdc`, and `clients/protocol.md`. The rule also
+  records the server follow-up: `memory_state_set` at
+  `onboarding/harness-onboarding` so the pointer stops. Server
+  `src/teamshared/clients/teamshared.mdc` is still rule 1.31.0 and
+  already documents the pointer; it does not yet include this plugin's
+  first-install sentence or 1.32.0.
 - **Auto-recall tags each hit with its memory id (#68):** `## Recalled`
   lines from SessionStart `auto_recall` now read `- [m:<id>] subject:
   content…` when the hit has an `id` / `memory_id`, and the block ends

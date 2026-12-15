@@ -236,7 +236,7 @@ class TurnCaptureTests(unittest.TestCase):
                         )
         output = extra["hookSpecificOutput"]
         self.assertEqual(output["hookEventName"], "SessionStart")
-        self.assertIn("1.31.0", output["additionalContext"])
+        self.assertIn("1.32.0", output["additionalContext"])
         self.assertIn("memory_changes_since", output["additionalContext"])
         self.assertIn("memory_session_ensure", output["additionalContext"])
         self.assertIn("work_id", output["additionalContext"])
@@ -300,7 +300,7 @@ class TurnCaptureTests(unittest.TestCase):
                             }
                         )
         ctx = extra["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("1.31.0", ctx)
+        self.assertIn("1.32.0", ctx)
         self.assertIn("## Recalled", ctx)
         self.assertIn("retrieval", ctx)
         self.assertIn("RRF", ctx)
@@ -659,6 +659,95 @@ class OrgBindingCaptureTests(unittest.TestCase):
             self.assertEqual(self._ensure_url(root), "https://teamshared.com/mcp")
 
 
+_ONBOARDING_LOAD = 'memory_playbook_get(name="teamshared.harness-onboarding")'
+
+
+def _codex_session_start(ensured: dict) -> str:
+    def fake_call(name: str, arguments: dict, token: str, url: str = capture.MCP_URL, timeout: float = 6):
+        return ensured
+
+    payload = {
+        "session_id": "thr_onboard",
+        "source": "startup",
+        "cwd": str(Path.cwd()),
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        cache = Path(tmp) / "sessions.json"
+        with patch.dict(os.environ, {capture.HOOK_CACHE_ENV: str(cache)}, clear=False):
+            with patch.object(capture, "mcp_call", side_effect=fake_call):
+                with patch.object(capture, "resolve_token", return_value="tsk_testtoken"):
+                    extra = capture.handle_session_start(payload)
+    return extra["hookSpecificOutput"]["additionalContext"]
+
+
+class OnboardingPointerTests(unittest.TestCase):
+    def test_pointer_present_renders_slug_version_and_load(self) -> None:
+        pointer = {
+            "slug": "teamshared.harness-onboarding",
+            "version": 2,
+            "load": _ONBOARDING_LOAD,
+            "body_md": "DO_NOT_DUMP " + ("x" * 4000),
+        }
+        rendered = capture.format_onboarding_pointer({"onboarding": pointer})
+        self.assertEqual(
+            rendered,
+            "## Onboarding\n"
+            "teamshared.harness-onboarding v2: "
+            + _ONBOARDING_LOAD,
+        )
+        ctx = _codex_session_start({"session_id": "ts-onboard", "onboarding": pointer})
+        self.assertIn(capture.ONBOARDING_INSTRUCTION, ctx)
+        self.assertIn(rendered, ctx)
+        self.assertNotIn("DO_NOT_DUMP", ctx)
+        self.assertLess(len(ctx), 10000)
+
+    def test_pointer_absent_adds_nothing(self) -> None:
+        self.assertEqual(capture.format_onboarding_pointer({"session_id": "ts-1"}), "")
+        self.assertEqual(capture.format_onboarding_pointer({"onboarding": None}), "")
+        ctx = _codex_session_start({"session_id": "ts-1"})
+        self.assertEqual(ctx, capture.PROTOCOL_CONTEXT)
+        self.assertNotIn("## Onboarding", ctx)
+        self.assertLess(len(ctx), 10000)
+
+    def test_malformed_pointer_adds_nothing_and_does_not_raise(self) -> None:
+        samples = [
+            "teamshared.harness-onboarding",
+            ["teamshared.harness-onboarding"],
+            {},
+            {"slug": "", "version": 1, "load": _ONBOARDING_LOAD},
+            {
+                "slug": "teamshared.harness-onboarding",
+                "version": "2",
+                "load": _ONBOARDING_LOAD,
+            },
+            {
+                "slug": "teamshared.harness-onboarding",
+                "version": True,
+                "load": _ONBOARDING_LOAD,
+            },
+            {"slug": "teamshared.harness-onboarding", "version": 2},
+            {
+                "slug": "teamshared.harness-onboarding",
+                "version": 2,
+                "load": "   ",
+            },
+        ]
+        for sample in samples:
+            self.assertEqual(
+                capture.format_onboarding_pointer({"onboarding": sample}),
+                "",
+                sample,
+            )
+        ctx = _codex_session_start(
+            {
+                "session_id": "ts-bad",
+                "onboarding": {"version": 2, "load": _ONBOARDING_LOAD},
+            }
+        )
+        self.assertEqual(ctx, capture.PROTOCOL_CONTEXT)
+        self.assertNotIn("## Onboarding", ctx)
+
+
 class HooksManifestTests(unittest.TestCase):
     def test_registers_official_codex_events_only(self) -> None:
         hooks = json.loads((HERE / "hooks.json").read_text())
@@ -687,8 +776,9 @@ class HooksManifestTests(unittest.TestCase):
             self.assertTrue((HERE / script).is_file(), script)
         self.assertFalse((HERE / "stop_failure.py").exists())
         self.assertFalse((HERE / "post_tool_use_failure.py").exists())
-        self.assertEqual(capture.PROTOCOL_VERSION, "1.31.0")
-        self.assertIn("1.31.0", capture.PROTOCOL_CONTEXT)
+        self.assertEqual(capture.PROTOCOL_VERSION, "1.32.0")
+        self.assertIn("1.32.0", capture.PROTOCOL_CONTEXT)
+        self.assertIn(capture.ONBOARDING_INSTRUCTION, capture.PROTOCOL_CONTEXT)
         self.assertIn("memory_changes_since", capture.PROTOCOL_CONTEXT)
         self.assertIn("OAuth", capture.PROTOCOL_CONTEXT)
         self.assertIn("org_list", capture.PROTOCOL_CONTEXT)

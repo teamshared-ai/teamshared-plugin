@@ -69,6 +69,9 @@ SessionStart hooks may request thin-client `memory_session_ensure(auto_recall=tr
 and inject a compact hit list; explicit `memory_recall` remains preferred for
 keyword work.
 
+On first install, load playbook teamshared.harness-onboarding with memory_playbook_get and follow it.
+A fresh unbound `memory_session_ensure` (`fresh=true`, no `work_id` or `playbook_slug`) may return `onboarding` `{slug, version, load}` until `memory_state_set(repo=<slug>, key="onboarding/harness-onboarding", value={"version": <version>})`.
+
 Cursor `postToolUseFailure` (and failed `postToolUse`) hooks may call
 `memory_recall` with a tight tool-name + error query (`k=3`, short token
 budget) and inject compact hits as `additional_context`. Skip when empty

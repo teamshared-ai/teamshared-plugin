@@ -1,12 +1,12 @@
 ---
 description: Use the teamshared MCP server as persistent cross-session memory.
 alwaysApply: true
-version: 1.31.0
+version: 1.32.0
 ---
 
 # teamshared Memory Protocol
 
-<!-- teamshared-rule-version: 1.31.0 -->
+<!-- teamshared-rule-version: 1.32.0 -->
 
 The `teamshared` MCP server is your durable brain across sessions and repos.
 Authenticated identity sets write attribution; do not pass `agent` unless you
@@ -28,7 +28,7 @@ discovery path (that hides files and projects).
 ## Staying current
 
 On the **first turn of a chat** (or when the user asks about teamshared
-versions), call `version` with this rule's frontmatter `version` (`1.31.0`) as
+versions), call `version` with this rule's frontmatter `version` (`1.32.0`) as
 `installed_rule_version`, not every turn. If `update_available: true`, tell the
 user to update the teamshared plugin (never write a local `.cursor/rules/` copy;
 non-plugin clients use `rule_markdown`). Never invent a version.
@@ -42,9 +42,10 @@ Run in order:
    `fresh=true` only on the first turn of a new chat (or a clear mid-chat pivot).
    Bound work (console Chat bind, named work id, or `agent_run_*` context) →
    pass `work_id=`; else a named playbook → `playbook_slug=`. Omit both when
-   unbound — never dump the playbook catalog. Adopt non-empty `soul` (private
-   human), `agent_memory` (org-shared Agent), and `playbook` `{name,
-   description, body_md, slug}` from the ensure payload.
+   unbound — never dump the playbook catalog. Adopt non-empty `soul`, `agent_memory`, and `playbook` `{name, description, body_md, slug}`.
+   On first install, load playbook teamshared.harness-onboarding with memory_playbook_get and follow it.
+   `fresh=true` and unbound may return `onboarding` `{slug, version, load}` for `teamshared.harness-onboarding`: `memory_playbook_get` and follow it (supersedes start-of-task `memory_session_open`).
+   Then `memory_state_set(repo=<slug>, key="onboarding/harness-onboarding", value={"version": <version>})` so the pointer stops.
 2. **`memory_recall(...)`** for keyword search (architecture, debugging, past
    work). Named playbook/skill/entity → get-by-name, not recall. Resume handoff: `memory_changes_since(cursor=...)` for durable deltas (opaque cursor); still `memory_recall` for search.
    A recalled line cut off with `…` that matters → `memory_get(ids=[<id from its [m:…] tag>])`, not a new recall.
