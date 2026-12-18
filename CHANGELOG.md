@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Claude Code manifests describe OAuth sign-in (#72):**
+  `claude/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
+  advertise hosted MCP OAuth sign-in. `TEAMSHARED_TOKEN` stays an optional
+  capture-hook fallback for CI and headless launches, labeled as such in
+  `claude/README.md` and `README.md`.
 - **SessionStart harness onboarding (protocol 1.32.0, #70):** Claude and
   Codex `PROTOCOL_CONTEXT` tell the harness, on first install, to load
   playbook `teamshared.harness-onboarding` with `memory_playbook_get` and
