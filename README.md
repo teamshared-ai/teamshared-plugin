@@ -8,9 +8,9 @@ TeamShared (`sessionStart`, `beforeSubmitPrompt`, `afterAgentResponse`,
 plugin still has no skills, slash commands, or extra agents.
 
 This repo also ships a **Claude Code** marketplace plugin under `claude/`
-(remote MCP via Claude Code's native `/mcp` OAuth, `TEAMSHARED_TOKEN` for the
-optional capture hooks, protocol 1.32.0, SessionStart injection, and official
-Claude Code capture hooks).
+(hosted MCP OAuth sign-in via Claude Code's native `/mcp`, optional
+`TEAMSHARED_TOKEN` for CI and headless capture hooks, protocol 1.32.0,
+SessionStart injection, and official Claude Code capture hooks).
 
 The native **Codex** package under `plugins/teamshared/` uses the server's MCP
 OAuth discovery flow and treats Codex as a first-class client: protocol 1.32.0,
@@ -34,7 +34,7 @@ copy: [`AGENTS.md`](AGENTS.md).
 | `mcp.json` | Registers `https://teamshared.com/mcp` (URL only; Cursor OAuth Connect) |
 | `rules/teamshared.mdc` | Lean always-on fetch/store loop (`alwaysApply`); tool encyclopedia lives in `memory_tools_catalog` |
 | `hooks/` | Cursor hooks: Agent Chat capture plus `postToolUse` (failed test/lint/shell), `postToolUseFailure` (read-only recall), and `preCompact` |
-| `claude/` | Claude Code plugin (remote MCP via native `/mcp` OAuth + protocol 1.32.0 + capture hooks needing `TEAMSHARED_TOKEN`) |
+| `claude/` | Claude Code plugin (hosted MCP OAuth sign-in via native `/mcp` + protocol 1.32.0 + optional capture hooks via `TEAMSHARED_TOKEN`) |
 | `.claude-plugin/marketplace.json` | Claude Code marketplace catalog (`/plugin marketplace add teamshared-ai/teamshared-plugin`) |
 | `.agents/plugins/marketplace.json` | Codex marketplace catalog (`codex plugin marketplace add teamshared-ai/teamshared-plugin`) |
 | `plugins/teamshared/` | Native Codex plugin (OAuth MCP + protocol 1.32.0 + official capture hooks) |
@@ -69,9 +69,9 @@ own native OAuth flow, same email/OTP login as the web console, token stored
 in your system keychain. Confirm tools appear under `/mcp` as
 `plugin:teamshared:teamshared` connected.
 
-The chat-capture hooks are a separate subprocess with no access to that
-keychain, so if you also want them capturing chat automatically, mint a
-`tsk_` org key and export it — never commit it:
+Chat-capture hooks are optional. They run as a separate subprocess with no
+access to that keychain, so automatic capture in CI and other headless
+launches needs a `tsk_` org key exported in the environment — never commit it:
 
 ```bash
 export TEAMSHARED_TOKEN=tsk_...   # mint under https://teamshared.com/app/keys
@@ -238,7 +238,7 @@ org). That is supported; binding is not required.
 |---|---|---|---|
 | **Cursor** | Settings → Tools & MCP → teamshared → Connect | `.teamshared/org`; hooks POST to the org URL with the same Connect token | `.cursor/mcp.json` / project MCP twin |
 | **Cursor Cloud** | Inherited account Connect | Same checkout file; hooks follow it | Repo MCP URL as a Cloud bind path |
-| **Claude Code** | `/mcp` → Authenticate | Same file; hooks use an org-scoped `TEAMSHARED_TOKEN` | Project `.mcp.json` TeamShared server |
+| **Claude Code** | `/mcp` → Authenticate (hosted MCP OAuth sign-in) | Same file; optional hooks use an org-scoped `TEAMSHARED_TOKEN` | Project `.mcp.json` TeamShared server |
 | **Codex** | Plugin OAuth (or manual `tsk_` — not both) | Same file | `[mcp_servers.teamshared]` next to the plugin |
 
 Bots that must stay in one org: `teamshared token mint <agent>` (org-scoped

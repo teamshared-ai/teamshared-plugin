@@ -1,8 +1,9 @@
 # TeamShared (Claude Code plugin)
 
 Registers the hosted TeamShared MCP server at `https://teamshared.com/mcp`
-and treats Claude Code as a first-class TeamShared client: recall-first
-protocol **1.32.0**, SessionStart injection, and chat-capture hooks.
+and treats Claude Code as a first-class TeamShared client: hosted MCP OAuth
+sign-in, recall-first protocol **1.32.0**, SessionStart injection, and
+chat-capture hooks.
 
 Claude Code has its own native MCP OAuth flow (`/mcp`) — not Cursor's Connect
 button, but the same idea: browser login, token stored in your system
@@ -56,8 +57,9 @@ connected.
 
 **Capture hooks (optional, `tsk_` via `TEAMSHARED_TOKEN`):** the hooks below
 can't reuse the OAuth token (separate subprocess, no keychain access), so if
-you want them capturing chat automatically, mint an org key and export it in
-the environment that launches Claude Code:
+you want them capturing chat automatically — including CI and other headless
+launches — mint an org key and export it in the environment that launches
+Claude Code:
 
 1. Sign in at [teamshared.com/app](https://teamshared.com/app) (email + one-time code).
 2. Mint an org-scoped seat key (`teamshared token mint <agent>` or `/app/keys`).
@@ -87,7 +89,7 @@ replace `__MCP_URL__` / `__TEAMSHARED_TOKEN__` yourself.
 | Component | Purpose |
 |---|---|
 | `.mcp.json` | Remote HTTP MCP `https://teamshared.com/mcp` — no headers, uses Claude Code's native `/mcp` OAuth |
-| `hooks/hooks.json` | Official Claude Code events only (see below); need `TEAMSHARED_TOKEN` to actually write |
+| `hooks/hooks.json` | Official Claude Code events only (see below); optional writes use `TEAMSHARED_TOKEN` |
 | `skills/teamshared-memory/` | Protocol **1.32.0** (same loop as `rules/teamshared.mdc`) |
 | `skills/status/` | Slash skill `/teamshared:status` |
 
