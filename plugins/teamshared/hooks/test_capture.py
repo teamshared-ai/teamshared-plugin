@@ -236,7 +236,7 @@ class TurnCaptureTests(unittest.TestCase):
                         )
         output = extra["hookSpecificOutput"]
         self.assertEqual(output["hookEventName"], "SessionStart")
-        self.assertIn("1.32.0", output["additionalContext"])
+        self.assertIn("1.33.0", output["additionalContext"])
         self.assertIn("memory_changes_since", output["additionalContext"])
         self.assertIn("memory_session_ensure", output["additionalContext"])
         self.assertIn("work_id", output["additionalContext"])
@@ -300,7 +300,7 @@ class TurnCaptureTests(unittest.TestCase):
                             }
                         )
         ctx = extra["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("1.32.0", ctx)
+        self.assertIn("1.33.0", ctx)
         self.assertIn("## Recalled", ctx)
         self.assertIn("retrieval", ctx)
         self.assertIn("RRF", ctx)
@@ -776,8 +776,8 @@ class HooksManifestTests(unittest.TestCase):
             self.assertTrue((HERE / script).is_file(), script)
         self.assertFalse((HERE / "stop_failure.py").exists())
         self.assertFalse((HERE / "post_tool_use_failure.py").exists())
-        self.assertEqual(capture.PROTOCOL_VERSION, "1.32.0")
-        self.assertIn("1.32.0", capture.PROTOCOL_CONTEXT)
+        self.assertEqual(capture.PROTOCOL_VERSION, "1.33.0")
+        self.assertIn("1.33.0", capture.PROTOCOL_CONTEXT)
         self.assertIn(capture.ONBOARDING_INSTRUCTION, capture.PROTOCOL_CONTEXT)
         self.assertIn("memory_changes_since", capture.PROTOCOL_CONTEXT)
         self.assertIn("OAuth", capture.PROTOCOL_CONTEXT)

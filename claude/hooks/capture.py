@@ -38,7 +38,7 @@ from org_binding import DEFAULT_MCP_URL, resolve_org_binding
 
 MCP_URL = DEFAULT_MCP_URL  # unbound fallback; live calls use resolve_mcp_url()
 PLUGIN_VERSION = "0.13.0"
-PROTOCOL_VERSION = "1.32.0"
+PROTOCOL_VERSION = "1.33.0"
 ONBOARDING_INSTRUCTION = (
     "On first install, load playbook teamshared.harness-onboarding "
     "with memory_playbook_get and follow it."
