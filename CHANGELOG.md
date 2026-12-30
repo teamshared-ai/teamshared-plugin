@@ -10,7 +10,8 @@
   that release, not before: the actions do not work on an earlier server. Hooks
   are unchanged, and a session bound with an existing `work_id` still finds its
   task. `scripts/validate.sh` fails if a shipped file names a removed tool or
-  endpoint.
+  endpoint. Every package is now 0.14.0, so that installed copies update; if the
+  server release is undone, publish the old instructions under a newer version.
 
 - **Claude Code manifests describe OAuth sign-in (#72):**
   `claude/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`

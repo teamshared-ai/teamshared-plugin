@@ -1,6 +1,6 @@
 {
   "name": "teamshared",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "Shared team memory for Codex: hosted MCP OAuth, recall-first protocol 1.33.0, SessionStart injection, and official Codex chat-capture hooks.",
   "author": {
     "name": "Loreum Labs Ltd",
