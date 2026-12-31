@@ -1,11 +1,13 @@
 ---
 name: teamshared-memory
-description: Recall-first TeamShared memory protocol 1.32.0 for Codex. Use on every turn when TeamShared MCP tools are available — memory_session_ensure, memory_recall, then context_commit — even when the user does not name TeamShared, memory, or this skill. Also use when searching or storing team memory, past work, preferences, playbooks, soul, or agent memory.
+description: Recall-first TeamShared memory protocol 1.33.0 for Codex. Use on every turn when TeamShared MCP tools are available — memory_session_ensure, memory_recall, then context_commit — even when the user does not name TeamShared, memory, or this skill. Also use when searching or storing team memory, past work, preferences, playbooks, soul, or agent memory.
 ---
 
 # TeamShared memory (Codex)
 
-<!-- teamshared-rule-version: 1.32.0 -->
+Names such as `task.create` are actions: run one with `ontology_action_run(action="task.create", parameters={...})`.
+
+<!-- teamshared-rule-version: 1.33.0 -->
 
 The `teamshared` MCP server is your durable brain across sessions and repos.
 Authenticated identity sets write attribution; do not pass `agent` unless you
@@ -25,7 +27,7 @@ server). When the user asks to bind or switch orgs, call `org_list` /
 optional fallback. Unbound `/mcp` keeps working. Point humans at the
 console (`/app`) for sign-in, wiki, people, and keys.
 
-This skill is protocol **1.32.0** — the same fetch/store loop as
+This skill is protocol **1.33.0** — the same fetch/store loop as
 `rules/teamshared.mdc` in the teamshared-plugin repo, adapted for Codex
 (OAuth MCP, `AGENTS.md` version notes, official Codex hooks). SessionStart
 also injects the every-turn loop so recall/commit runs without the user
@@ -38,7 +40,7 @@ discovery path (that hides files and projects).
 ## Staying current
 
 On the **first turn of a chat** (or when the user asks about teamshared
-versions), call `version` with this skill's protocol version (`1.32.0`) as
+versions), call `version` with this skill's protocol version (`1.33.0`) as
 `installed_rule_version`. Do not call `version` every turn. If
 `update_available: true`, tell the user a newer protocol exists and that they
 should upgrade this marketplace plugin. Codex has no Cursor `.mdc` or Claude
@@ -74,7 +76,7 @@ Do not append `[tool]` turns for teamshared MCP calls. After bulky Bash/Read
 output, `context_normalize` and reason over the trimmed `output`. Do not
 re-normalize teamshared MCP responses.
 
-`ensure` / `recall` / `remember` / `context_commit` / `work_*` writes return
+`ensure` / `recall` / `remember` / `context_commit` / `ontology_action_run` return
 `org: {slug, name, kind}`, `bound`, and `bound_scope`. Switch orgs with
 `org_list` / `org_context_get`, then `org_bind(slug=..., scope=conversation|workspace)`.
 Conversation bind is this `Mcp-Session-Id` only (else `reason=no_session`).
@@ -146,10 +148,10 @@ Do **not** put skills, playbooks, tasks, or strategic vision in `facts[]` /
 |---|---|
 | Atomic how-to | `memory_skill_set` |
 | Composed flow (`tool_recipe.skills`) | `memory_playbook_set` |
-| Assignable task / outreach beat | `work_*` (`part_of=` a campaign Project) |
+| Assignable task / outreach beat | `task.*` (`project_id=` a campaign Project) |
 | Person / campaign CRM | `account_brief` / `memory_entity_view` (`gtm-outreach`) |
 | Another agent's profile | `memory_agent_get` (`slug` / `cursor_agent_id`) |
-| Board / project | `project_*` |
+| Board / project | `project.*` |
 | Spawn Cursor coding worker | `agent_run_start` (`github=owner/repo`) |
 | Follow / status / cancel cloud agent | `agent_run_followup` / `_status` / `_cancel` |
 | Large local file upload | `file_upload_request` |
@@ -169,7 +171,7 @@ TeamShared.
 | Contact | `Person` (`memory_ontology_propose_entity`). Properties: email, name, telegram, role, stage |
 | Company | `Organization`. `Person --works_at--> Organization` (`works_for` is an alias of `works_at`) |
 | Campaign | `Project` (`status` = active / paused / done). People and bots `works_on` it |
-| Beat | `work_create(..., part_of=<campaign>)`; `assigned_to` a Person or Agent |
+| Beat | `task.create(..., project_id=<campaign>)`; `assigned_to` a Person or Agent |
 | After send | `memory_remember(kind="outreach")` mentioning Person and Campaign |
 
 Playbook `gtm-outreach`: `memory_entity_view` → draft + approval child;

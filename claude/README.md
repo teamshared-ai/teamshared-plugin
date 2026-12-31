@@ -2,7 +2,7 @@
 
 Registers the hosted TeamShared MCP server at `https://teamshared.com/mcp`
 and treats Claude Code as a first-class TeamShared client: hosted MCP OAuth
-sign-in, recall-first protocol **1.32.0**, SessionStart injection, and
+sign-in, recall-first protocol **1.33.0**, SessionStart injection, and
 chat-capture hooks.
 
 Claude Code has its own native MCP OAuth flow (`/mcp`) — not Cursor's Connect
@@ -76,9 +76,9 @@ Without `TEAMSHARED_TOKEN` set, the hooks fail open silently; everything else
 
 Then:
 
-1. `/reload-plugins` (or start a new session) so `SessionStart` injects protocol 1.32.0.
+1. `/reload-plugins` (or start a new session) so `SessionStart` injects protocol 1.33.0.
 2. Confirm `/mcp` lists TeamShared tools as connected.
-3. `/teamshared:status` — health + `version` (`installed_rule_version` 1.32.0).
+3. `/teamshared:status` — health + `version` (`installed_rule_version` 1.33.0).
 4. Work normally. Every turn: `memory_session_ensure` → `memory_recall` → work → `context_commit`.
 
 Durable backup (manual, not this plugin): merge `install/claude/mcp.json` and
@@ -90,7 +90,7 @@ replace `__MCP_URL__` / `__TEAMSHARED_TOKEN__` yourself.
 |---|---|
 | `.mcp.json` | Remote HTTP MCP `https://teamshared.com/mcp` — no headers, uses Claude Code's native `/mcp` OAuth |
 | `hooks/hooks.json` | Official Claude Code events only (see below); optional writes use `TEAMSHARED_TOKEN` |
-| `skills/teamshared-memory/` | Protocol **1.32.0** (same loop as `rules/teamshared.mdc`) |
+| `skills/teamshared-memory/` | Protocol **1.33.0** (same loop as `rules/teamshared.mdc`) |
 | `skills/status/` | Slash skill `/teamshared:status` |
 
 ## Hooks (official Claude Code events)
@@ -100,7 +100,7 @@ This package does **not** invent Cursor-only names.
 
 | Event | What it does |
 |---|---|
-| `SessionStart` | Injects protocol 1.32.0 via `additionalContext`; maps Claude `session_id` → `memory_session_ensure(auto_recall=true)` and may fold a compact hit list. Explicit `memory_recall` remains preferred for keyword work |
+| `SessionStart` | Injects protocol 1.33.0 via `additionalContext`; maps Claude `session_id` → `memory_session_ensure(auto_recall=true)` and may fold a compact hit list. Explicit `memory_recall` remains preferred for keyword work |
 | `UserPromptSubmit` | Appends the redacted user prompt (`ensure(user=)`) |
 | `Stop` | Appends the redacted assistant text (`last_assistant_message`). Does **not** distill — Stop fires every turn |
 | `StopFailure` | Notes API-error turns; does not close the session |
@@ -121,7 +121,7 @@ export CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=10000
 
 ## Version updates
 
-On the first turn, call `version` with `installed_rule_version` `1.32.0`.
+On the first turn, call `version` with `installed_rule_version` `1.33.0`.
 If `update_available: true`, write `rule_markdown` to
 `~/.claude/rules/teamshared.md` (or `.claude/rules/teamshared.md` in a repo).
 Never invent a version. This is the Claude write path — Cursor still uses

@@ -12,7 +12,7 @@ Auth for hook subprocesses (they cannot see Codex's in-process OAuth):
    ``install/codex/`` TOML path with this plugin.
 
 Keyring-only OAuth (no file fallback) is a documented gap: SessionStart still
-injects protocol 1.32.0; capture writes fail-open. Codex has no StopFailure
+injects protocol 1.33.0; capture writes fail-open. Codex has no StopFailure
 or PostToolUseFailure events.
 
 Capture POSTs to the org URL from ``.teamshared/org`` (D1 resolver).
@@ -47,8 +47,8 @@ for _org_dir in (
 from org_binding import DEFAULT_MCP_URL, resolve_org_binding
 
 MCP_URL = DEFAULT_MCP_URL  # unbound fallback; live calls use resolve_mcp_url()
-PLUGIN_VERSION = "0.13.0"
-PROTOCOL_VERSION = "1.32.0"
+PLUGIN_VERSION = "0.14.0"
+PROTOCOL_VERSION = "1.33.0"
 ONBOARDING_INSTRUCTION = (
     "On first install, load playbook teamshared.harness-onboarding "
     "with memory_playbook_get and follow it."

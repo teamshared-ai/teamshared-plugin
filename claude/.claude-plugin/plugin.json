@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "teamshared",
   "displayName": "TeamShared",
-  "version": "0.13.0",
-  "description": "Shared team memory for Claude Code: hosted MCP OAuth sign-in at https://teamshared.com/mcp, recall-first protocol 1.32.0, SessionStart injection, and chat-capture hooks.",
+  "version": "0.14.0",
+  "description": "Shared team memory for Claude Code: hosted MCP OAuth sign-in at https://teamshared.com/mcp, recall-first protocol 1.33.0, SessionStart injection, and chat-capture hooks.",
   "author": {
     "name": "Loreum Labs Ltd"
   },

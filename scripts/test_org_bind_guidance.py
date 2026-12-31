@@ -2,10 +2,8 @@
 """Pins MCP-native org-bind guidance to the shipped server contract.
 
 Authoritative org-bind contract: teamshared-ai/teamshared#542 (Fixes #541).
-Harness onboarding is protocol 1.32.0 in this plugin. The server client
-mdc remains 1.31.0 and already documents the ensure ``onboarding`` pointer;
-this copy adds the first-install line at 1.32.0. Claude/Codex skills
-document the four tools, scope, and precedence. CLI bind is an optional
+Harness onboarding, including the first-install line, came with protocol
+1.32.0. Claude/Codex skills document the four tools, scope, and precedence. CLI bind is an optional
 fallback only.
 """
 
@@ -30,7 +28,7 @@ STATUS_FILES = (
 
 # Server client mdc (lean lockstep copy).
 MDC_REQUIRED = (
-    "1.32.0",
+    "1.33.0",
     "org_list",
     "org_bind(slug=...)",
     "bound_scope",
@@ -42,7 +40,7 @@ MDC_REQUIRED = (
 
 # Full shipped contract for harness skills.
 SKILL_REQUIRED = (
-    "1.32.0",
+    "1.33.0",
     "org_list",
     "org_context_get",
     "org_bind",
@@ -58,7 +56,7 @@ SKILL_REQUIRED = (
 )
 
 STATUS_REQUIRED = (
-    "1.32.0",
+    "1.33.0",
     "org_list",
     "org_context_get",
     "org_bind",

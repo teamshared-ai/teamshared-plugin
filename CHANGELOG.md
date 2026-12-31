@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Ontology tools (protocol 1.33.0, teamshared#1660):** the rule and both
+  `teamshared-memory` skills name `ontology_action_run` with `task.*` and
+  `project.*` actions in place of `work_*` and `project_*`, which the server
+  removes in its ontology release
+  (<https://teamshared.com/docs/ontology-release>). Publish this version with
+  that release, not before: the actions do not work on an earlier server. Hooks
+  are unchanged, and a session bound with an existing `work_id` still finds its
+  task. `scripts/validate.sh` fails if a shipped file names a removed tool or
+  endpoint. Every package is now 0.14.0, so that installed copies update; if the
+  server release is undone, publish the old instructions under a newer version.
+
 - **Claude Code manifests describe OAuth sign-in (#72):**
   `claude/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
   advertise hosted MCP OAuth sign-in. `TEAMSHARED_TOKEN` stays an optional
